@@ -11,7 +11,9 @@ Transmission - {{ transmission.frequency | frequency:2 }} - {{transmission.bandw
     <div class="col-12">
         <h3>Transmission date: {{ transmission.begin_date }} - {{ transmission.end_date }} ({{ transmission.duration }})</h3>
         <h3>Transmission name: {{ transmission.group.name }}</h3>
-        <h3>Transmission frequency: {{ transmission.frequency | frequency:2 }} </h3>
+        <h3>Transmission frequency: {{ transmission.frequency | frequency:2 }}
+            {% include "transmissions/channel.html" %}
+        </h3>
         <h3>Transmission sample rate: {{ transmission.sample_rate | frequency}} </h3>
         <h3>Transmission modulation: {{ transmission.group.modulation }}</h3>
         {% if privacy_tone_checked %}

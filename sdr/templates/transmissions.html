@@ -99,7 +99,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     </nobr>
                 </td>
                 <td class="py-1">{{ transmission.duration }}</td>
-                <td class="py-1">{{ transmission.frequency|frequency:2 }}</td>
+                <td class="py-1">
+                    {{ transmission.frequency|frequency:2 }}
+                    {% include "transmissions/channel.html" %}
+                </td>
                 <td class="py-1">{{ transmission.modulation }}</td>
                 <td class="py-1">{{ transmission.group_name }}</td>
                 <td class="py-1">{% include "transmissions/classification.html" %}</td>
@@ -119,6 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <article class="border rounded p-3 mb-2 text-break">
             <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
                 <strong>{{ transmission.frequency|frequency:2 }}</strong>
+                {% include "transmissions/channel.html" %}
                 <span>{{ transmission.datetime|date:"Y-m-d H:i:s" }}</span>
                 <span class="text-muted">{{ transmission.duration }}</span>
                 {% include "transmissions/classification.html" %}
