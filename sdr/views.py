@@ -12,6 +12,7 @@ from django.http import Http404
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.utils.timezone import localtime, make_aware, now
+from django.utils.translation import ngettext
 from sdr.app_settings import *
 from sdr.models import *
 from sdr.signals import *
@@ -127,6 +128,22 @@ def transmissions(request):
         items = Transmission.objects
     else:
         items = Transmission.objects.exclude(source="gain tester")
+    recording_status = "new_since" in request.GET
+    visible_after = request.GET.get("recordings_after")
+    try:
+        new_since = int(request.GET["new_since"]) if recording_status else None
+        visible_after = int(visible_after) if visible_after is not None else None
+    except ValueError:
+        return JsonResponse({"error": "Invalid recording cursor"}, status=400)
+    if any(cursor is not None and not 0 <= cursor <= 2**63 - 1 for cursor in (new_since, visible_after)):
+        return JsonResponse({"error": "Invalid recording cursor"}, status=400)
+    latest_recording = items.aggregate(latest=Max("pk"))["latest"] or 0
+    items = items.filter(pk__lte=latest_recording)
+    if recording_status:
+        items = items.filter(pk__gt=new_since)
+        total_new = items.count()
+    if visible_after is not None:
+        items = items.filter(pk__gt=visible_after)
     items = (
         items.select_related("device")
         .select_related("group")
@@ -141,7 +158,10 @@ def transmissions(request):
             class_subname=F("audio_class__subname"),
         )
     )
-    options_lists = common.utils.filters.get_options_lists(request, items, ["device_name", "modulation", "group_name", "class_name"])
+    if not recording_status:
+        options_lists = common.utils.filters.get_options_lists(
+            request, items, ["device_name", "modulation", "group_name", "class_name"]
+        )
     date_preset = request.GET.get("date_preset", "")
     current_time = now()
     date_start = transmission_date_start(date_preset, current_time)
@@ -156,6 +176,18 @@ def transmissions(request):
         for field in ("datetime", "datetime__gte", "datetime__lte"):
             filter_request.GET.pop(field, None)
     items = common.utils.filters.filter(filter_request, items)
+    if recording_status:
+        matching = items.count()
+        return JsonResponse({
+            "total": total_new,
+            "matching": matching,
+            "message": ngettext("%(count)d new recording", "%(count)d new recordings", total_new)
+            % {"count": total_new},
+            "filter_message": (
+                ngettext("%(count)d matches your filters.", "%(count)d match your filters.", matching)
+                % {"count": matching}
+            ),
+        }, headers={"Cache-Control": "no-store"})
     items = common.utils.filters.order_by(request, items, ["-datetime", "frequency"])
     page_size = int(request.GET.get("page_size", "100"))
     items = Paginator(items, page_size).get_page(request.GET.get("page"))
@@ -169,6 +201,8 @@ def transmissions(request):
     return render(request, "transmissions.html", {
         **options_lists,
         "items": items,
+        "latest_recording": latest_recording,
+        "recordings_after": visible_after,
         "has_advanced_filters": has_advanced_filters,
         "date_preset": date_preset if date_start is not None else "",
         "has_filters": date_start is not None or has_advanced_filters

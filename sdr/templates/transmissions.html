@@ -16,6 +16,40 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     preset.addEventListener("change", updateDateFields);
     updateDateFields();
+
+    const notice = document.getElementById("new-recordings");
+    const cursor = notice.dataset.cursor;
+    const checkUrl = new URL(window.location.href);
+    checkUrl.searchParams.set("new_since", cursor);
+    const matchingUrl = new URL(window.location.href);
+    matchingUrl.searchParams.delete("page");
+    matchingUrl.searchParams.delete("order_by");
+    matchingUrl.searchParams.set("recordings_after", cursor);
+    const allUrl = new URL(window.location.pathname, window.location.origin);
+    allUrl.searchParams.set("recordings_after", cursor);
+
+    const showMatching = document.getElementById("show-matching-recordings");
+    const showAll = document.getElementById("show-all-new-recordings");
+    showMatching.href = matchingUrl;
+    showAll.href = allUrl;
+    const message = document.getElementById("new-recording-message");
+    const checkForRecordings = async () => {
+        if (document.hidden) return;
+        try {
+            const response = await fetch(checkUrl, {cache: "no-store", redirect: "error"});
+            if (!response.ok) return;
+            const result = await response.json();
+            notice.classList.toggle("d-none", result.total === 0);
+            showMatching.classList.toggle("d-none", result.matching === 0);
+            showAll.classList.toggle("d-none", result.total === result.matching);
+            const next = notice.dataset.filtered === "true" ? result.message + ". " + result.filter_message : result.message;
+            if (message.textContent !== next) message.textContent = next;
+        } catch {
+            // Leave the last successful result visible if the monitor is temporarily unavailable.
+        }
+    };
+    window.setInterval(checkForRecordings, 10000);
+    document.addEventListener("visibilitychange", checkForRecordings);
 });
 </script>
 {% endblock %}
@@ -25,6 +59,16 @@ document.addEventListener("DOMContentLoaded", () => {
 <div class="container-fluid px-3 px-lg-4 py-3">
     <h1 class="h3 mb-3">{% trans "Transmissions" %} <small class="text-muted">({{ items.paginator.count }})</small></h1>
     {% include "generic/messages.html" %}
+    <div id="new-recordings" class="alert alert-info d-none" data-cursor="{{ latest_recording }}" data-filtered="{{ has_filters|yesno:'true,false' }}">
+        <p id="new-recording-message" class="mb-2" role="status"></p>
+        <div class="d-flex flex-wrap gap-2">
+            <a id="show-matching-recordings" class="btn btn-primary btn-sm" href="{% url 'sdr_transmissions' %}">{% trans "Show new recordings" %}</a>
+            <a id="show-all-new-recordings" class="btn btn-outline-primary btn-sm" href="{% url 'sdr_transmissions' %}">{% trans "Show all new recordings without filters" %}</a>
+        </div>
+    </div>
+    {% if recordings_after is not None %}
+    <p class="mb-3">{% trans "Showing new recordings only." %} <a href="{% url 'sdr_transmissions' %}">{% trans "Back to all recordings" %}</a></p>
+    {% endif %}
     {% include "transmissions/filters.html" %}
     {% if items %}
     <div class="table-responsive d-none d-xl-block">
