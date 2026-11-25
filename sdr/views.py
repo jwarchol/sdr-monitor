@@ -24,6 +24,7 @@ import monitor.settings
 import numpy as np
 import sdr.drawer
 import sdr.utils.group
+from sdr.utils.privacy_tone import detect_privacy_tone
 import sdr.utils.satellites
 import uuid
 
@@ -218,7 +219,19 @@ def transmission(request, transmission_id):
         sample_rate=F("end_frequency") - F("begin_frequency"),
         frequency=F("begin_frequency") + (F("end_frequency") - F("begin_frequency")) / 2,
     ).get(id=transmission_id)
-    return render(request, "transmission.html", {"transmission": transmission})
+    privacy_tone = None
+    privacy_tone_checked = False
+    if transmission.group.modulation == "FM" and transmission.data_type == "uint8":
+        try:
+            privacy_tone = detect_privacy_tone(transmission.data_file.path, transmission.sample_rate)
+            privacy_tone_checked = True
+        except (OSError, ValueError):
+            pass
+    return render(request, "transmission.html", {
+        "transmission": transmission,
+        "privacy_tone": privacy_tone,
+        "privacy_tone_checked": privacy_tone_checked,
+    })
 
 
 @login_required()
