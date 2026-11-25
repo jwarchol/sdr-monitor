@@ -3,6 +3,23 @@
 
 {% block main_title %}{% trans "Transmissions" %}{% endblock %}
 
+{% block main_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const preset = document.querySelector("#transmissions-date-preset");
+    const customFields = ["input_datetime__gte", "input_datetime__lte", "input_datetime"]
+        .map(id => document.getElementById(id));
+    const updateDateFields = () => {
+        for (const field of customFields) {
+            field.disabled = Boolean(preset.value);
+        }
+    };
+    preset.addEventListener("change", updateDateFields);
+    updateDateFields();
+});
+</script>
+{% endblock %}
+
 {% block main_content %}
 <div class="page-title dark-background"></div>
 <div class="container-fluid px-3 px-lg-4 py-3">
@@ -41,7 +58,7 @@
                 <td class="py-1">{{ transmission.frequency|frequency:2 }}</td>
                 <td class="py-1">{{ transmission.modulation }}</td>
                 <td class="py-1">{{ transmission.group_name }}</td>
-                <td class="py-1">{{ transmission.class_name }}</td>
+                <td class="py-1">{% include "transmissions/classification.html" %}</td>
                 <td class="py-1">
                     {% include "transmissions/playback.html" %}
                 </td>
@@ -60,6 +77,7 @@
                 <strong>{{ transmission.frequency|frequency:2 }}</strong>
                 <span>{{ transmission.datetime|date:"Y-m-d H:i:s" }}</span>
                 <span class="text-muted">{{ transmission.duration }}</span>
+                {% include "transmissions/classification.html" %}
             </div>
             {% include "transmissions/playback.html" %}
             <details class="mt-2">
@@ -68,7 +86,6 @@
                     <dt>{% trans "Device" %}</dt><dd>{{ transmission.device_name }}</dd>
                     <dt>{% trans "Modulation" %}</dt><dd>{{ transmission.modulation }}</dd>
                     <dt>{% trans "Group" %}</dt><dd>{{ transmission.group_name }}</dd>
-                    <dt>{% trans "Classification" %}</dt><dd>{{ transmission.class_name }}</dd>
                 </dl>
                 <a href="{% url 'sdr_transmission' transmission.id %}">{% trans "Open transmission" %}</a>
             </details>

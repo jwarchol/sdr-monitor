@@ -1,0 +1,7 @@
+{% load i18n %}
+<span class="badge text-bg-light border">
+    {% with classification=transmission.class_name|lower %}
+    <i class="bi {% if classification == 'speech' %}bi-chat-dots{% elif classification == 'noise' %}bi-soundwave{% elif classification == 'music' %}bi-music-note{% else %}bi-question-circle{% endif %}" aria-hidden="true"></i>
+    {% endwith %}
+    {{ transmission.class_name|default:_("Unclassified") }}
+</span>

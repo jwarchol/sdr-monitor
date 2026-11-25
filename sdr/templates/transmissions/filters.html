@@ -1,42 +1,61 @@
 {% load i18n %}
-<form action="{% url 'sdr_transmissions' %}" method="get" class="border rounded p-3 mb-3">
-    <input type="hidden" id="input_order_by" name="order_by" value="{{ request.GET.order_by }}">
-    {% if request.GET.page_size %}<input type="hidden" name="page_size" value="{{ request.GET.page_size }}">{% endif %}
-    <div class="row g-3">
-        {% trans "Date range" as date_label %}
-        {% trans "Frequency (Hz)" as frequency_label %}
-        {% include "transmissions/range_filter.html" with field="datetime" label=date_label minimum=request.GET.datetime__gte maximum=request.GET.datetime__lte %}
-        {% include "transmissions/range_filter.html" with field="frequency" label=frequency_label minimum=request.GET.frequency__gte maximum=request.GET.frequency__lte numeric=True %}
-    </div>
-    <details class="mt-3" {% if has_advanced_filters %}open{% endif %}>
-        <summary>{% trans "More filters" %}</summary>
-        <div class="row gy-3 mt-1">
-            {% trans "Device" as device_label %}
-            {% trans "Modulation" as modulation_label %}
-            {% trans "Group" as group_label %}
-            {% trans "Classification" as class_label %}
-            {% include "transmissions/text_filter.html" with field="device_name" label=device_label options=device_name_options value=request.GET.device_name__icontains %}
-            {% include "transmissions/text_filter.html" with field="modulation" label=modulation_label options=modulation_options value=request.GET.modulation__icontains %}
-            {% include "transmissions/text_filter.html" with field="group_name" label=group_label options=group_name_options value=request.GET.group_name__icontains %}
-            {% include "transmissions/text_filter.html" with field="class_name" label=class_label options=class_name_options value=request.GET.class_name__icontains %}
-            {% trans "Duration (seconds)" as duration_label %}
-            {% include "transmissions/range_filter.html" with field="duration" label=duration_label minimum=request.GET.duration__gte maximum=request.GET.duration__lte numeric=True %}
-            <div class="col-sm-6 col-lg-2">
-                <label class="form-label" for="input_duration">{% trans "Exact duration (seconds)" %}</label>
-                <input class="form-control" id="input_duration" name="duration" inputmode="numeric" value="{{ request.GET.duration }}">
-            </div>
-            <div class="col-sm-6 col-lg-2">
-                <label class="form-label" for="input_frequency">{% trans "Exact frequency (Hz)" %}</label>
-                <input class="form-control" id="input_frequency" name="frequency" inputmode="numeric" value="{{ request.GET.frequency }}">
-            </div>
-            <div class="col-sm-6 col-lg-2">
-                <label class="form-label" for="input_datetime">{% trans "Exact date and time" %}</label>
-                <input class="form-control" id="input_datetime" name="datetime" placeholder="YYYY-MM-DD HH:MM" value="{{ request.GET.datetime }}">
-            </div>
+<details class="border rounded mb-3">
+    <summary class="p-3 fw-semibold">
+        {% trans "Filters" %}
+        {% if has_filters %}<span class="badge text-bg-secondary ms-1">{% trans "Active" %}</span>{% endif %}
+    </summary>
+    <form action="{% url 'sdr_transmissions' %}" method="get" class="px-3 pb-3">
+        <input type="hidden" id="input_order_by" name="order_by" value="{{ request.GET.order_by }}">
+        {% if request.GET.page_size %}<input type="hidden" name="page_size" value="{{ request.GET.page_size }}">{% endif %}
+        <div class="mb-3">
+            <label class="form-label" for="transmissions-date-preset">{% trans "Date shortcut" %}</label>
+            <select class="form-select w-auto mw-100" id="transmissions-date-preset" name="date_preset">
+                <option value="">{% trans "Custom date range" %}</option>
+                <option value="today" {% if date_preset == "today" %}selected{% endif %}>{% trans "Today" %}</option>
+                <option value="yesterday" {% if date_preset == "yesterday" %}selected{% endif %}>{% trans "Yesterday" %}</option>
+                <option value="this-week" {% if date_preset == "this-week" %}selected{% endif %}>{% trans "This week" %}</option>
+                <option value="this-month" {% if date_preset == "this-month" %}selected{% endif %}>{% trans "This month" %}</option>
+                <option value="last-2-days" {% if date_preset == "last-2-days" %}selected{% endif %}>{% trans "Last 2 days" %}</option>
+                <option value="last-7-days" {% if date_preset == "last-7-days" %}selected{% endif %}>{% trans "Last 7 days" %}</option>
+                <option value="last-31-days" {% if date_preset == "last-31-days" %}selected{% endif %}>{% trans "Last 31 days" %}</option>
+            </select>
         </div>
-    </details>
-    <div class="d-flex flex-wrap gap-2 mt-3">
-        <button class="btn btn-primary" type="submit">{% trans "Apply filters" %}</button>
-        <a class="btn btn-outline-secondary" href="?reset">{% trans "Clear filters" %}</a>
-    </div>
-</form>
+        <div class="row g-3">
+            {% trans "Date range" as date_label %}
+            {% trans "Frequency (Hz)" as frequency_label %}
+            {% include "transmissions/range_filter.html" with field="datetime" label=date_label minimum=request.GET.datetime__gte maximum=request.GET.datetime__lte %}
+            {% include "transmissions/range_filter.html" with field="frequency" label=frequency_label minimum=request.GET.frequency__gte maximum=request.GET.frequency__lte numeric=True %}
+        </div>
+        <details class="mt-3" {% if has_advanced_filters %}open{% endif %}>
+            <summary>{% trans "More filters" %}</summary>
+            <div class="row gy-3 mt-1">
+                {% trans "Device" as device_label %}
+                {% trans "Modulation" as modulation_label %}
+                {% trans "Group" as group_label %}
+                {% trans "Classification" as class_label %}
+                {% include "transmissions/text_filter.html" with field="device_name" label=device_label options=device_name_options value=request.GET.device_name__icontains %}
+                {% include "transmissions/text_filter.html" with field="modulation" label=modulation_label options=modulation_options value=request.GET.modulation__icontains %}
+                {% include "transmissions/text_filter.html" with field="group_name" label=group_label options=group_name_options value=request.GET.group_name__icontains %}
+                {% include "transmissions/text_filter.html" with field="class_name" label=class_label options=class_name_options value=request.GET.class_name__icontains %}
+                {% trans "Duration (seconds)" as duration_label %}
+                {% include "transmissions/range_filter.html" with field="duration" label=duration_label minimum=request.GET.duration__gte maximum=request.GET.duration__lte numeric=True %}
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label" for="input_duration">{% trans "Exact duration (seconds)" %}</label>
+                    <input class="form-control" id="input_duration" name="duration" inputmode="numeric" value="{{ request.GET.duration }}">
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label" for="input_frequency">{% trans "Exact frequency (Hz)" %}</label>
+                    <input class="form-control" id="input_frequency" name="frequency" inputmode="numeric" value="{{ request.GET.frequency }}">
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label" for="input_datetime">{% trans "Exact date and time" %}</label>
+                    <input class="form-control" id="input_datetime" name="datetime" placeholder="YYYY-MM-DD HH:MM" value="{{ request.GET.datetime }}">
+                </div>
+            </div>
+        </details>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button class="btn btn-primary" type="submit">{% trans "Apply filters" %}</button>
+            <a class="btn btn-outline-secondary" href="?reset">{% trans "Clear filters" %}</a>
+        </div>
+    </form>
+</details>

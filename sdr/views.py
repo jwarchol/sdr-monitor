@@ -1,3 +1,5 @@
+from copy import copy
+import datetime as dt
 from common.helpers import *
 from django import forms
 from django.contrib import messages
@@ -9,7 +11,7 @@ from django.db.models.functions import TruncSecond, TruncDate, Length
 from django.http import Http404
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
-from django.utils.timezone import localtime
+from django.utils.timezone import localtime, make_aware, now
 from sdr.app_settings import *
 from sdr.models import *
 from sdr.signals import *
@@ -102,6 +104,22 @@ def spectrogram_data(request, spectrogram_id):
         return redirect_file_response(filename, s.data_file.url)
 
 
+def transmission_date_start(preset, current_time):
+    today = localtime(current_time).date()
+    calendar_starts = {
+        "today": today,
+        "yesterday": today - dt.timedelta(days=1),
+        "this-week": today - dt.timedelta(days=today.weekday()),
+        "this-month": today.replace(day=1),
+    }
+    if preset in calendar_starts:
+        return make_aware(dt.datetime.combine(calendar_starts[preset], dt.time.min))
+    rolling_days = {"last-2-days": 2, "last-7-days": 7, "last-31-days": 31}
+    if preset in rolling_days:
+        return current_time - dt.timedelta(days=rolling_days[preset])
+    return None
+
+
 @login_required()
 @permission_required("sdr.view_transmission", raise_exception=True)
 def transmissions(request):
@@ -124,7 +142,20 @@ def transmissions(request):
         )
     )
     options_lists = common.utils.filters.get_options_lists(request, items, ["device_name", "modulation", "group_name", "class_name"])
-    items = common.utils.filters.filter(request, items)
+    date_preset = request.GET.get("date_preset", "")
+    current_time = now()
+    date_start = transmission_date_start(date_preset, current_time)
+    filter_request = request
+    if date_start is not None:
+        date_end = current_time
+        if date_preset == "yesterday":
+            date_end = transmission_date_start("today", current_time)
+        items = items.filter(datetime__gte=date_start, datetime__lt=date_end)
+        filter_request = copy(request)
+        filter_request.GET = request.GET.copy()
+        for field in ("datetime", "datetime__gte", "datetime__lte"):
+            filter_request.GET.pop(field, None)
+    items = common.utils.filters.filter(filter_request, items)
     items = common.utils.filters.order_by(request, items, ["-datetime", "frequency"])
     page_size = int(request.GET.get("page_size", "100"))
     items = Paginator(items, page_size).get_page(request.GET.get("page"))
@@ -134,12 +165,14 @@ def transmissions(request):
         "datetime", "frequency",
     )
     primary_fields = ("datetime__gte", "datetime__lte", "frequency__gte", "frequency__lte")
-    has_advanced_filters = any(request.GET.get(field) for field in advanced_fields)
+    has_advanced_filters = any(filter_request.GET.get(field) for field in advanced_fields)
     return render(request, "transmissions.html", {
         **options_lists,
         "items": items,
         "has_advanced_filters": has_advanced_filters,
-        "has_filters": has_advanced_filters or any(request.GET.get(field) for field in primary_fields),
+        "date_preset": date_preset if date_start is not None else "",
+        "has_filters": date_start is not None or has_advanced_filters
+        or any(filter_request.GET.get(field) for field in primary_fields),
     })
 
 
