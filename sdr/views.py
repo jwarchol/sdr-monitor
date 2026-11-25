@@ -128,7 +128,19 @@ def transmissions(request):
     items = common.utils.filters.order_by(request, items, ["-datetime", "frequency"])
     page_size = int(request.GET.get("page_size", "100"))
     items = Paginator(items, page_size).get_page(request.GET.get("page"))
-    return render(request, "transmissions.html", dict({"items": items}, **options_lists))
+    advanced_fields = (
+        "device_name__icontains", "modulation__icontains", "group_name__icontains",
+        "class_name__icontains", "duration", "duration__gte", "duration__lte",
+        "datetime", "frequency",
+    )
+    primary_fields = ("datetime__gte", "datetime__lte", "frequency__gte", "frequency__lte")
+    has_advanced_filters = any(request.GET.get(field) for field in advanced_fields)
+    return render(request, "transmissions.html", {
+        **options_lists,
+        "items": items,
+        "has_advanced_filters": has_advanced_filters,
+        "has_filters": has_advanced_filters or any(request.GET.get(field) for field in primary_fields),
+    })
 
 
 @login_required()

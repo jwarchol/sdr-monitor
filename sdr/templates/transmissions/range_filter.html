@@ -1,0 +1,14 @@
+{% load i18n %}
+<fieldset class="col-lg-6">
+    <legend class="h6 mb-2">{{ label }}</legend>
+    <div class="row g-2">
+        <div class="col-sm-6">
+            <label class="form-label" for="input_{{ field }}__gte">{% trans "From" %}</label>
+            <input class="form-control" id="input_{{ field }}__gte" name="{{ field }}__gte" value="{{ minimum }}" {% if numeric %}inputmode="numeric"{% else %}placeholder="YYYY-MM-DD HH:MM"{% endif %}>
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="input_{{ field }}__lte">{% trans "To" %}</label>
+            <input class="form-control" id="input_{{ field }}__lte" name="{{ field }}__lte" value="{{ maximum }}" {% if numeric %}inputmode="numeric"{% else %}placeholder="YYYY-MM-DD HH:MM"{% endif %}>
+        </div>
+    </div>
+</fieldset>

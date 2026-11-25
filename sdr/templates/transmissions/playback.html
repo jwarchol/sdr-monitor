@@ -1,0 +1,11 @@
+{% load i18n %}
+<div class="d-flex flex-wrap align-items-center gap-2">
+    {% if transmission.group.data_type == 'audio' %}
+    <audio controls preload="none" class="mw-100" aria-label="{% trans 'Transmission audio' %}">
+        <source src="{% url 'sdr_transmission_data' transmission.id %}" type="audio/wav">
+    </audio>
+    {% endif %}
+    {% if transmission.group.data_type == 'audio' or transmission.group.data_type == 'image' %}
+    <a href="{% url 'sdr_transmission_data' transmission.id %}" class="btn btn-outline-primary btn-sm" download>{% trans "Download" %}</a>
+    {% endif %}
+</div>
