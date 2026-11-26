@@ -8,6 +8,8 @@ import os
 import sdr.decoders.am_decoder
 import sdr.decoders.fm_decoder
 import sdr.decoders.wfm_decoder
+from sdr.decoders.ssb_decoder import ssb_decoder
+from functools import partial
 import struct
 import wave
 
@@ -83,7 +85,7 @@ def make_spectrogram(data, sample_rate):
     return out
 
 
-def decode_audio(in_file, out_file, modulation, sample_rate, out_rate=32000, duration=datetime.timedelta(seconds=3600)):
+def decode_audio(in_file, out_file, modulation, sample_rate, out_rate=32000, duration=datetime.timedelta(seconds=3600), carrier_offset=0):
     out_rate = min(sample_rate, out_rate)
     if modulation == "FM":
         if 75000 <= sample_rate:
@@ -92,6 +94,8 @@ def decode_audio(in_file, out_file, modulation, sample_rate, out_rate=32000, dur
             decoder = sdr.decoders.fm_decoder.fm_decoder
     elif modulation == "AM":
         decoder = sdr.decoders.am_decoder.am_decoder
+    elif modulation in ("USB", "LSB"):
+        decoder = partial(ssb_decoder, sideband=modulation, carrier_offset=carrier_offset)
     else:
         return []
 

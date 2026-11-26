@@ -27,6 +27,8 @@ import sdr.utils.group
 from sdr.utils.privacy_tone import detect_privacy_tone
 import sdr.utils.satellites
 import uuid
+from tempfile import NamedTemporaryFile
+from urllib.parse import urlencode
 
 
 def get_download_filename(name, id, extension, dt):
@@ -211,6 +213,30 @@ def transmissions(request):
     })
 
 
+PLAYBACK_MODES = ("AM", "FM", "USB", "LSB")
+CB_SCAN_MIN = 26_950_000
+CB_SCAN_MAX = 27_430_000
+# The 40 channel centers in frequency order. The five omitted frequencies
+# between 26.965 MHz and 27.405 MHz are not voice channels.
+CB_CENTERS = tuple(
+    frequency for frequency in range(26_965_000, 27_405_001, 10_000)
+    if frequency not in (26_995_000, 27_045_000, 27_095_000, 27_145_000, 27_195_000)
+)
+
+
+def default_playback_mode(recording):
+    if CB_SCAN_MIN <= recording.middle_frequency() <= CB_SCAN_MAX:
+        return "AM"
+    return recording.group.modulation
+
+
+def default_carrier_offset(recording):
+    center = recording.middle_frequency()
+    if CB_SCAN_MIN <= center <= CB_SCAN_MAX:
+        return min(CB_CENTERS, key=lambda frequency: abs(frequency - center)) - center
+    return 0
+
+
 @login_required()
 @permission_required("sdr.view_transmission", raise_exception=True)
 def transmission(request, transmission_id):
@@ -227,10 +253,19 @@ def transmission(request, transmission_id):
             privacy_tone_checked = True
         except (OSError, ValueError):
             pass
+    playback_mode = request.GET.get("mode", default_playback_mode(transmission))
+    if playback_mode not in PLAYBACK_MODES:
+        playback_mode = default_playback_mode(transmission)
+    carrier_offset = request.GET.get("offset_hz", default_carrier_offset(transmission))
+    playback_query = urlencode({"mode": playback_mode, "offset_hz": carrier_offset})
     return render(request, "transmission.html", {
         "transmission": transmission,
         "privacy_tone": privacy_tone,
         "privacy_tone_checked": privacy_tone_checked,
+        "playback_modes": PLAYBACK_MODES,
+        "playback_mode": playback_mode,
+        "carrier_offset": carrier_offset,
+        "playback_query": playback_query,
     })
 
 
@@ -239,9 +274,9 @@ def transmission(request, transmission_id):
 def transmission_data(request, transmission_id):
     format = request.GET.get("format")
     t = Transmission.objects.get(id=transmission_id)
-    data = np.memmap(t.data_file.path, dtype=np.uint8, mode="r")
     sample_rate = t.end_frequency - t.begin_frequency
     if format == "spectrogram":
+        data = np.memmap(t.data_file.path, dtype=np.uint8, mode="r")
         filename = get_download_filename("transmission", t.id, "jpg", t.begin_date)
         data = make_spectrogram(data, sample_rate)
         drawer = sdr.drawer.Drawer(frequency_labels_count=8, draw_time=False, draw_power=True, text_size=16, text_stroke=2, min_width=1024)
@@ -257,10 +292,24 @@ def transmission_data(request, transmission_id):
     elif format == "raw":
         filename = get_download_filename("transmission", t.id, "bin", t.begin_date)
         return redirect_file_response(filename, t.data_file.url)
-    elif t.group.modulation in ["FM", "AM"]:
-        filename = get_download_filename("transmission", t.id, "wav", t.begin_date)
-        sdr.signals.decode_audio(t.data_file.path, filename, t.group.modulation, sample_rate)
-        return file_response(filename)
+    if format is not None:
+        raise Http404
+    mode = request.GET.get("mode", default_playback_mode(t)).upper()
+    if mode not in PLAYBACK_MODES:
+        return JsonResponse({"error": "Unsupported audio mode"}, status=400)
+    carrier_offset = 0
+    if mode in ("USB", "LSB"):
+        try:
+            carrier_offset = int(request.GET.get("offset_hz", default_carrier_offset(t)))
+        except ValueError:
+            return JsonResponse({"error": "The carrier offset must be a whole number of Hz"}, status=400)
+        low, high = (300, 3000) if mode == "USB" else (-3000, -300)
+        if carrier_offset + low - 250 <= -sample_rate / 2 or carrier_offset + high + 250 >= sample_rate / 2:
+            return JsonResponse({"error": "The selected sideband extends outside the saved I/Q bandwidth"}, status=400)
+    filename = get_download_filename("transmission", t.id, "wav", t.begin_date)
+    with NamedTemporaryFile(suffix=".wav") as wav:
+        sdr.signals.decode_audio(t.data_file.path, wav.name, mode, sample_rate, carrier_offset=carrier_offset)
+        return file_response(wav.name, download_filename=filename, remove=False)
 
 
 @staff_member_required()

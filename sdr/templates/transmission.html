@@ -33,16 +33,33 @@ Transmission - {{ transmission.frequency | frequency:2 }} - {{transmission.bandw
 
         <h3>Download decoded:
             <a href="{% url 'sdr_transmission_data' transmission.id %}?format=spectrogram" class="btn btn-primary" download>spectrogram</a>
-            <a href="{% url 'sdr_transmission_data' transmission.id %}" class="btn btn-primary" download>wav</a>
+            <a href="{% url 'sdr_transmission_data' transmission.id %}?{{ playback_query }}" class="btn btn-primary" download>wav</a>
         </h3>
     </div>
 </div>
 <div class="row mt-2">
     <div class="col-12">
+        {% if transmission.data_type == "uint8" %}
+        <form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-3">
+            <div>
+                <label class="form-label" for="playback-mode">{% trans "Playback mode" %}</label>
+                <select class="form-select" name="mode" id="playback-mode">
+                    {% for mode in playback_modes %}
+                    <option value="{{ mode }}" {% if mode == playback_mode %}selected{% endif %}>{{ mode }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="carrier-offset">{% trans "SSB carrier offset (Hz)" %}</label>
+                <input class="form-control" type="number" step="1" name="offset_hz" id="carrier-offset" value="{{ carrier_offset }}">
+            </div>
+            <button class="btn btn-primary" type="submit">{% trans "Apply playback settings" %}</button>
+        </form>
+        {% endif %}
         <div class="d-flex justify-content-center mb-2">
-            {% if transmission.group.data_type == 'audio' %}
+            {% if transmission.group.data_type == 'audio' or transmission.data_type == 'uint8' %}
             <audio controls preload="none">
-                <source src="{% url 'sdr_transmission_data' transmission.id %}" type="audio/mpeg">
+                <source src="{% url 'sdr_transmission_data' transmission.id %}?{{ playback_query }}" type="audio/wav">
             </audio>
             {% elif transmission.group.data_type == 'image' %}
             <image class="img-fluid" src="{% url 'sdr_transmission_data' transmission.id %}"> </image>
