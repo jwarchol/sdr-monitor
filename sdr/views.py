@@ -279,7 +279,7 @@ def transmission_data(request, transmission_id):
         data = np.memmap(t.data_file.path, dtype=np.uint8, mode="r")
         filename = get_download_filename("transmission", t.id, "jpg", t.begin_date)
         data = make_spectrogram(data, sample_rate)
-        drawer = sdr.drawer.Drawer(frequency_labels_count=8, draw_time=False, draw_power=True, text_size=16, text_stroke=2, min_width=1024)
+        drawer = sdr.drawer.Drawer(frequency_labels_count=4, draw_time=False, draw_power=True, text_size=16, text_stroke=2, min_width=1024)
         drawer.draw_spectrogram(data, filename, data.shape[1], data.shape[0], t.begin_frequency, t.end_frequency, list(range(data.shape[0])))
         return file_response(filename)
     elif format == "gqrx":

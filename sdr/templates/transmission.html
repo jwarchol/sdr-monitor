@@ -1,73 +1,112 @@
-{% extends "generic/section_big.html" %}
-{% load i18n %}
-{% load sdr_filters %}
+{% extends "generic/main.html" %}
+{% load i18n sdr_filters %}
 
-{% block section_title %}
-Transmission - {{ transmission.frequency | frequency:2 }} - {{transmission.bandwidth | frequency:2 }}
+{% block main_title %}{% trans "Transmission" %}{% endblock %}
+
+{% block main_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const mode = document.getElementById("playback-mode");
+    if (!mode) return;
+    const offset = document.getElementById("sideband-offset");
+    const updateOffset = () => {
+        offset.hidden = mode.value !== "USB" && mode.value !== "LSB";
+    };
+    mode.addEventListener("change", updateOffset);
+    updateOffset();
+});
+</script>
 {% endblock %}
 
-{% block section_content %}
-<div class="row mt-2">
-    <div class="col-12">
-        <h3>Transmission date: {{ transmission.begin_date }} - {{ transmission.end_date }} ({{ transmission.duration }})</h3>
-        <h3>Transmission name: {{ transmission.group.name }}</h3>
-        <h3>Transmission frequency: {{ transmission.frequency | frequency:2 }}
+{% block main_content %}
+<div class="page-title dark-background"></div>
+{% url 'sdr_transmission_data' transmission.id as recording_url %}
+<div class="container-xl px-3 px-lg-4 py-4">
+    <a class="small text-decoration-none" href="{% url 'sdr_transmissions' %}">← {% trans "All transmissions" %}</a>
+    <header class="mt-3 mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1 class="h2 mb-0">{{ transmission.frequency|frequency_mhz }}</h1>
             {% include "transmissions/channel.html" %}
-        </h3>
-        <h3>Transmission sample rate: {{ transmission.sample_rate | frequency}} </h3>
-        <h3>Transmission modulation: {{ transmission.group.modulation }}</h3>
-        {% if privacy_tone_checked %}
-        <p><strong>{% trans "Privacy tone" %}</strong>
-            {% if privacy_tone %}{{ privacy_tone }}{% else %}{% trans "None detected" %}{% endif %}
-        </p>
-        {% endif %}
-        <h3>Device: {{ transmission.device.name }} </h3>
-        <h3>Raw file size: {{ transmission.data_file.size | natural_size }}</h3>
-    </div>
-    <div class="col-12">
-        <h3>Download raw IQ:
-            <a href="{% url 'sdr_transmission_data' transmission.id %}?format=raw" class="btn btn-primary" download>cu8</a>
-            <a href="{% url 'sdr_transmission_data' transmission.id %}?format=gqrx" class="btn btn-primary" download>gqrx</a>
-            <a href="{% url 'sdr_transmission_data' transmission.id %}?format=raw_wav" class="btn btn-primary" download>wav</a>
-        </h3>
-
-        <h3>Download decoded:
-            <a href="{% url 'sdr_transmission_data' transmission.id %}?format=spectrogram" class="btn btn-primary" download>spectrogram</a>
-            <a href="{% url 'sdr_transmission_data' transmission.id %}?{{ playback_query }}" class="btn btn-primary" download>wav</a>
-        </h3>
-    </div>
-</div>
-<div class="row mt-2">
-    <div class="col-12">
-        {% if transmission.data_type == "uint8" %}
-        <form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-3">
-            <div>
-                <label class="form-label" for="playback-mode">{% trans "Playback mode" %}</label>
-                <select class="form-select" name="mode" id="playback-mode">
-                    {% for mode in playback_modes %}
-                    <option value="{{ mode }}" {% if mode == playback_mode %}selected{% endif %}>{{ mode }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label class="form-label" for="carrier-offset">{% trans "SSB carrier offset (Hz)" %}</label>
-                <input class="form-control" type="number" step="1" name="offset_hz" id="carrier-offset" value="{{ carrier_offset }}">
-            </div>
-            <button class="btn btn-primary" type="submit">{% trans "Apply playback settings" %}</button>
-        </form>
-        {% endif %}
-        <div class="d-flex justify-content-center mb-2">
-            {% if transmission.group.data_type == 'audio' or transmission.data_type == 'uint8' %}
-            <audio controls preload="none">
-                <source src="{% url 'sdr_transmission_data' transmission.id %}?{{ playback_query }}" type="audio/wav">
-            </audio>
-            {% elif transmission.group.data_type == 'image' %}
-            <image class="img-fluid" src="{% url 'sdr_transmission_data' transmission.id %}"> </image>
-            {% endif %}
         </div>
-        <div class="d-flex justify-content-center">
-            <image class="img-fluid" src="{% url 'sdr_transmission_data' transmission.id %}?format=spectrogram">
-            </image>
+        <p class="text-muted mt-2 mb-0">
+            <time datetime="{{ transmission.begin_date|date:'c' }}">{{ transmission.begin_date|date:"M j, Y · H:i:s T" }}</time>
+            <span aria-hidden="true"> · </span>{{ transmission.duration }}
+        </p>
+    </header>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <section class="border rounded p-3 p-md-4 mb-3" aria-labelledby="playback-heading">
+                <h2 id="playback-heading" class="h5 mb-3">{% trans "Playback" %}</h2>
+                {% if transmission.group.data_type == 'audio' or transmission.data_type == 'uint8' %}
+                <audio class="w-100 d-block mb-3" controls preload="none" aria-label="{% trans 'Transmission audio' %}">
+                    <source src="{{ recording_url }}?{{ playback_query }}" type="audio/wav">
+                </audio>
+                {% elif transmission.group.data_type == 'image' %}
+                <img class="img-fluid" src="{{ recording_url }}" alt="{% trans 'Decoded transmission' %}">
+                {% endif %}
+                {% if transmission.data_type == 'uint8' %}
+                <form method="get" class="row g-2 align-items-end">
+                    <div class="col-sm-auto">
+                        <label class="form-label" for="playback-mode">{% trans "Mode" %}</label>
+                        <select class="form-select" name="mode" id="playback-mode">
+                            {% for mode in playback_modes %}
+                            <option value="{{ mode }}" {% if mode == playback_mode %}selected{% endif %}>{{ mode }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div id="sideband-offset" class="col-sm-auto">
+                        <label class="form-label" for="carrier-offset">{% trans "Carrier offset (Hz)" %}</label>
+                        <input class="form-control" type="number" step="1" name="offset_hz" id="carrier-offset" value="{{ carrier_offset }}">
+                    </div>
+                    <div class="col-sm-auto">
+                        <button class="btn btn-outline-primary" type="submit">{% trans "Apply playback settings" %}</button>
+                    </div>
+                </form>
+                {% endif %}
+            </section>
+
+            <section class="border rounded p-3 p-md-4 mb-3 mb-lg-0" aria-labelledby="spectrogram-heading">
+                <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-3">
+                    <h2 id="spectrogram-heading" class="h5 mb-0">{% trans "Spectrogram" %}</h2>
+                    <a class="small" href="{{ recording_url }}?format=spectrogram" download>{% trans "Download image" %}</a>
+                </div>
+                <img class="img-fluid d-block rounded" src="{{ recording_url }}?format=spectrogram" loading="lazy"
+                    alt="{% trans 'Signal strength by frequency over the duration of the recording' %}">
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="border rounded p-3 p-md-4 mb-3" aria-labelledby="capture-heading">
+                <h2 id="capture-heading" class="h5 mb-3">{% trans "Capture details" %}</h2>
+                <dl class="row gy-2 mb-0">
+                    <dt class="col-5 text-muted fw-normal">{% trans "Device" %}</dt>
+                    <dd class="col-7 text-break mb-0">{{ transmission.device.name }}</dd>
+                    <dt class="col-5 text-muted fw-normal">{% trans "Group" %}</dt>
+                    <dd class="col-7 text-break mb-0">{{ transmission.group.name }}</dd>
+                    <dt class="col-5 text-muted fw-normal">{% trans "Group mode" %}</dt>
+                    <dd class="col-7 mb-0">{{ transmission.group.modulation }}</dd>
+                    <dt class="col-5 text-muted fw-normal">{% trans "Sample rate" %}</dt>
+                    <dd class="col-7 mb-0">{{ transmission.sample_rate|frequency }}</dd>
+                    {% if privacy_tone_checked %}
+                    <dt class="col-5 text-muted fw-normal">{% trans "Privacy tone" %}</dt>
+                    <dd class="col-7 mb-0">{% if privacy_tone %}{{ privacy_tone }}{% else %}{% trans "None detected" %}{% endif %}</dd>
+                    {% endif %}
+                    <dt class="col-5 text-muted fw-normal">{% trans "Raw I/Q size" %}</dt>
+                    <dd class="col-7 mb-0">{{ transmission.data_file.size|natural_size }}</dd>
+                </dl>
+            </section>
+
+            <section class="border rounded p-3 p-md-4" aria-labelledby="downloads-heading">
+                <h2 id="downloads-heading" class="h5 mb-3">{% trans "Downloads" %}</h2>
+                <a href="{{ recording_url }}?{{ playback_query }}" class="btn btn-outline-primary btn-sm mb-3" download>{% trans "Decoded audio (WAV)" %}</a>
+                <p class="small text-muted mb-2">{% trans "Raw I/Q" %}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ recording_url }}?format=raw" class="btn btn-outline-secondary btn-sm" download>CU8</a>
+                    <a href="{{ recording_url }}?format=gqrx" class="btn btn-outline-secondary btn-sm" download>Gqrx</a>
+                    <a href="{{ recording_url }}?format=raw_wav" class="btn btn-outline-secondary btn-sm" download>{% trans "I/Q WAV" %}</a>
+                </div>
+            </section>
         </div>
     </div>
 </div>

@@ -63,3 +63,8 @@ def gmrs_frs_channel(value):
     if abs(center - measured) <= CHANNEL_TOLERANCE_HZ:
         return {"number": channel, "repeater_input": repeater_input}
     return None
+
+
+@register.filter
+def frequency_mhz(value):
+    return f"{int(value) / 1_000_000:.6f}".rstrip("0").rstrip(".") + " MHz"
