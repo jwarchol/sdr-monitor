@@ -1,5 +1,6 @@
 from django import template
 import humanize
+from sdr.utils.cb_channels import nearest_cb_channel
 
 register = template.Library()
 
@@ -68,3 +69,17 @@ def gmrs_frs_channel(value):
 @register.filter
 def frequency_mhz(value):
     return f"{int(value) / 1_000_000:.6f}".rstrip("0").rstrip(".") + " MHz"
+
+
+
+@register.filter
+def cb_channel(value):
+    """Return a channel guess within 4 kHz of a CB center."""
+    try:
+        frequency = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    channel, center = nearest_cb_channel(frequency)
+    if abs(center - frequency) <= 4_000:
+        return channel
+    return None

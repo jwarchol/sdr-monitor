@@ -25,6 +25,7 @@ import numpy as np
 import sdr.drawer
 import sdr.utils.group
 from sdr.utils.privacy_tone import detect_privacy_tone
+from sdr.utils.cb_channels import nearest_cb_channel
 import sdr.utils.satellites
 import uuid
 from tempfile import NamedTemporaryFile
@@ -216,13 +217,6 @@ def transmissions(request):
 PLAYBACK_MODES = ("AM", "FM", "USB", "LSB")
 CB_SCAN_MIN = 26_950_000
 CB_SCAN_MAX = 27_430_000
-# The 40 channel centers in frequency order. The five omitted frequencies
-# between 26.965 MHz and 27.405 MHz are not voice channels.
-CB_CENTERS = tuple(
-    frequency for frequency in range(26_965_000, 27_405_001, 10_000)
-    if frequency not in (26_995_000, 27_045_000, 27_095_000, 27_145_000, 27_195_000)
-)
-
 
 def default_playback_mode(recording):
     if CB_SCAN_MIN <= recording.middle_frequency() <= CB_SCAN_MAX:
@@ -233,7 +227,7 @@ def default_playback_mode(recording):
 def default_carrier_offset(recording):
     center = recording.middle_frequency()
     if CB_SCAN_MIN <= center <= CB_SCAN_MAX:
-        return min(CB_CENTERS, key=lambda frequency: abs(frequency - center)) - center
+        return nearest_cb_channel(center)[1] - center
     return 0
 
 

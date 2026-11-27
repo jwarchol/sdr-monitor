@@ -1,5 +1,5 @@
 {% load i18n sdr_filters %}
-{% with channel=transmission.frequency|gmrs_frs_channel %}
+{% with channel=transmission.frequency|gmrs_frs_channel cb=transmission.frequency|cb_channel %}
     {% if channel %}
     <span class="badge text-bg-light border">
         {% if channel.repeater_input %}
@@ -8,5 +8,7 @@
             {% blocktrans with number=channel.number %}Likely GMRS Ch {{ number }}{% endblocktrans %}
         {% endif %}
     </span>
+    {% elif cb %}
+    <span class="badge text-bg-light border">{% blocktrans with number=cb %}Likely CB Ch {{ number }}{% endblocktrans %}</span>
     {% endif %}
 {% endwith %}
