@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 {% include "generic/headers/sort.html" with name="Date" field="datetime" col="1" %}
                 {% include "generic/headers/sort.html" with name="Duration" field="duration" col="1" %}
                 {% include "generic/headers/sort.html" with name="Frequency" field="frequency" col="1" %}
-                {% include "generic/headers/sort.html" with name="Modulation" field="modulation" col="1" %}
+                {% include "generic/headers/sort.html" with name="Playback mode" field="modulation" col="1" %}
                 {% include "generic/headers/sort.html" with name="Group" field="group_name" col="1" %}
                 {% include "generic/headers/sort.html" with name="Class" field="class_name" col="1" %}
                 <th class="col-md-2">
@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <summary>{% trans "Details" %}</summary>
                 <dl class="mb-2">
                     <dt>{% trans "Device" %}</dt><dd>{{ transmission.device_name }}</dd>
-                    <dt>{% trans "Modulation" %}</dt><dd>{{ transmission.modulation }}</dd>
+                    <dt>{% trans "Default playback" %}</dt><dd>{{ transmission.modulation }}</dd>
                     <dt>{% trans "Group" %}</dt><dd>{{ transmission.group_name }}</dd>
                 </dl>
                 <a href="{% url 'sdr_transmission' transmission.id %}">{% trans "Open transmission" %}</a>

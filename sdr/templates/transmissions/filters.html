@@ -30,7 +30,7 @@
             <summary>{% trans "More filters" %}</summary>
             <div class="row gy-3 mt-1">
                 {% trans "Device" as device_label %}
-                {% trans "Modulation" as modulation_label %}
+                {% trans "Playback mode" as modulation_label %}
                 {% trans "Group" as group_label %}
                 {% trans "Classification" as class_label %}
                 {% include "transmissions/text_filter.html" with field="device_name" label=device_label options=device_name_options value=request.GET.device_name__icontains %}

@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
-from django.db.models import F, Count, Min, Max
+from django.db.models import Case, Count, F, Max, Min, Value, When
 from django.db.models.functions import TruncSecond, TruncDate, Length
 from django.http import Http404
 from django.http import JsonResponse
@@ -154,13 +154,16 @@ def transmissions(request):
         .annotate(
             device_name=F("device__name"),
             group_name=F("group__name"),
-            modulation=F("group__modulation"),
             datetime=F("begin_date"),
             duration=TruncSecond("end_date") - TruncSecond("begin_date"),
             frequency=F("begin_frequency") + (F("end_frequency") - F("begin_frequency")) / 2,
             class_name=F("audio_class__name"),
             class_subname=F("audio_class__subname"),
         )
+        .annotate(modulation=Case(
+            When(frequency__range=(CB_SCAN_MIN, CB_SCAN_MAX), then=Value("AM")),
+            default=F("group__modulation"),
+        ))
     )
     if not recording_status:
         options_lists = common.utils.filters.get_options_lists(
