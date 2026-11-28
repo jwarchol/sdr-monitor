@@ -13,6 +13,16 @@ body:has(.transmissions-page) #header {
 body:has(.transmissions-page) .transmissions-spacer {
     display: none;
 }
+.transmissions-page {
+    max-width: 82rem;
+}
+.transmissions-table th, .transmissions-table td {
+    padding: 0.4rem 0.75rem;
+}
+.transmissions-table .recording-playback-cell {
+    width: 55%;
+    min-width: 32rem;
+}
 .transmissions-filter-toggle {
     min-height: 44px;
 }
@@ -134,48 +144,39 @@ document.addEventListener("DOMContentLoaded", () => {
     <p class="mb-3">{% trans "Showing new recordings only." %} <a href="{% url 'sdr_transmissions' %}">{% trans "Back to all recordings" %}</a></p>
     {% endif %}
     {% if items %}
-    <div class="table-responsive d-none d-xl-block">
-        <table class="table table-striped table-bordered table-hover">
-            <thead><tr>
-                {% include "generic/headers/sort.html" with name="Device" field="device_name" col="1" %}
-                {% include "generic/headers/sort.html" with name="Date" field="datetime" col="1" %}
-                {% include "generic/headers/sort.html" with name="Duration" field="duration" col="1" %}
-                {% include "generic/headers/sort.html" with name="Frequency" field="frequency" col="1" %}
-                {% include "generic/headers/sort.html" with name="Playback mode" field="modulation" col="1" %}
-                {% include "generic/headers/sort.html" with name="Group" field="group_name" col="1" %}
-                {% include "generic/headers/sort.html" with name="Class" field="class_name" col="1" %}
-                <th class="col-md-2">
-                    Decoded file
-                </th>
-                <th class="col-md-1">
-                    Details
-                </th>
-            </tr></thead>
+    <div class="table-responsive d-none d-xl-block border rounded">
+        <table class="table table-hover align-middle mb-0 transmissions-table">
+            <thead class="table-light">
+                <tr>
+                    {% trans "Frequency" as frequency_label %}
+                    {% trans "Recorded" as recorded_label %}
+                    {% trans "Length" as duration_label %}
+                    {% trans "Class" as class_label %}
+                    {% include "transmissions/sort_heading.html" with label=frequency_label field="frequency" %}
+                    {% include "transmissions/sort_heading.html" with label=recorded_label field="datetime" %}
+                    {% include "transmissions/sort_heading.html" with label=duration_label field="duration" %}
+                    {% include "transmissions/sort_heading.html" with label=class_label field="class_name" %}
+                    <th scope="col">{% trans "Playback" %}</th>
+                </tr>
+            </thead>
             <tbody>
             {% for transmission in items %}
-            <tr>
-                <td class="py-1">{{ transmission.device_name }}</td>
-                <td class="py-1">
-                    <nobr>
-                        {{ transmission.datetime|date:"Y-m-d" }}
-                        <b>{{ transmission.datetime|date:"H:i:s" }}</b>
-                    </nobr>
-                </td>
-                <td class="py-1">{{ transmission.duration }}</td>
-                <td class="py-1">
-                    {{ transmission.frequency|frequency:2 }}
-                    {% include "transmissions/channel.html" %}
-                </td>
-                <td class="py-1">{{ transmission.modulation }}</td>
-                <td class="py-1">{{ transmission.group_name }}</td>
-                <td class="py-1">{% include "transmissions/classification.html" %}</td>
-                <td class="py-1">
-                    {% include "transmissions/playback.html" %}
-                </td>
-                <td class="py-1">
-                    <a href="{% url 'sdr_transmission' transmission.id %}" class="btn btn-primary">open</a>
-                </td>
-            </tr>
+                <tr>
+                    <td>
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                            <strong class="text-nowrap">{{ transmission.frequency|frequency_mhz }}</strong>
+                            {% include "transmissions/channel.html" %}
+                        </div>
+                    </td>
+                    <td class="text-nowrap">
+                        <time datetime="{{ transmission.datetime|date:'c' }}">{{ transmission.datetime|date:"M j, Y · H:i:s" }}</time>
+                    </td>
+                    <td class="text-nowrap text-muted">{{ transmission.duration }}</td>
+                    <td>{% include "transmissions/classification.html" %}</td>
+                    <td class="recording-playback-cell">
+                        {% include "transmissions/playback.html" with show_details=True %}
+                    </td>
+                </tr>
             {% endfor %}
             </tbody>
         </table>

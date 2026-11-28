@@ -1,0 +1,14 @@
+{% load i18n custom_filters %}
+<th scope="col">
+    <div class="d-flex align-items-center gap-1 text-nowrap">
+        <span>{{ label }}</span>
+        <a class="text-secondary px-1" href="{% url_with_param 'order_by' field ',' %}"
+            aria-label="{% blocktrans %}Sort {{ label }} ascending{% endblocktrans %}">
+            <i class="bi bi-sort-up" aria-hidden="true"></i>
+        </a>
+        <a class="text-secondary px-1" href="{% url_with_param 'order_by' '-'|add:field ',' %}"
+            aria-label="{% blocktrans %}Sort {{ label }} descending{% endblocktrans %}">
+            <i class="bi bi-sort-down" aria-hidden="true"></i>
+        </a>
+    </div>
+</th>
