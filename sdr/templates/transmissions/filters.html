@@ -1,10 +1,6 @@
 {% load i18n %}
-<details class="border rounded mb-3">
-    <summary class="p-3 fw-semibold">
-        {% trans "Filters" %}
-        {% if has_filters %}<span class="badge text-bg-secondary ms-1">{% trans "Active" %}</span>{% endif %}
-    </summary>
-    <form action="{% url 'sdr_transmissions' %}" method="get" class="px-3 pb-3">
+<div id="transmission-filters" class="collapse">
+    <form action="{% url 'sdr_transmissions' %}" method="get" class="border rounded p-3 mb-2">
         <input type="hidden" id="input_order_by" name="order_by" value="{{ request.GET.order_by }}">
         {% if request.GET.page_size %}<input type="hidden" name="page_size" value="{{ request.GET.page_size }}">{% endif %}
         <div class="mb-3">
@@ -58,4 +54,4 @@
             <a class="btn btn-outline-secondary" href="?reset">{% trans "Clear filters" %}</a>
         </div>
     </form>
-</details>
+</div>

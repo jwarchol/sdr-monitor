@@ -5,6 +5,18 @@
 
 {% block main_scripts %}
 <style>
+body:has(.transmissions-page) #header {
+    position: sticky;
+    padding-block: 0.5rem;
+    background: #0e1d34;
+}
+body:has(.transmissions-page) .transmissions-spacer {
+    display: none;
+}
+.transmissions-filter-toggle {
+    min-height: 44px;
+}
+
 .recording-mode, .recording-action {
     min-width: 44px;
     min-height: 44px;
@@ -98,9 +110,18 @@ document.addEventListener("DOMContentLoaded", () => {
 {% endblock %}
 
 {% block main_content %}
-<div class="page-title dark-background"></div>
-<div class="container-fluid px-3 px-lg-4 py-3">
-    <h1 class="h3 mb-3">{% trans "Transmissions" %} <small class="text-muted">({{ items.paginator.count }})</small></h1>
+<div class="page-title dark-background transmissions-spacer"></div>
+<div class="transmissions-page container-fluid px-3 px-lg-4 py-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h1 class="h4 mb-0">{% trans "Transmissions" %} <small class="text-muted">({{ items.paginator.count }})</small></h1>
+        <button class="btn btn-sm btn-outline-secondary transmissions-filter-toggle" type="button"
+            data-bs-toggle="collapse" data-bs-target="#transmission-filters" aria-expanded="false"
+            aria-controls="transmission-filters">
+            <i class="bi bi-funnel" aria-hidden="true"></i> {% trans "Filters" %}
+            {% if has_filters %}<span class="badge text-bg-secondary ms-1">{% trans "Active" %}</span>{% endif %}
+        </button>
+    </div>
+    {% include "transmissions/filters.html" %}
     {% include "generic/messages.html" %}
     <div id="new-recordings" class="alert alert-info d-none" data-cursor="{{ latest_recording }}" data-filtered="{{ has_filters|yesno:'true,false' }}">
         <p id="new-recording-message" class="mb-2" role="status"></p>
@@ -112,7 +133,6 @@ document.addEventListener("DOMContentLoaded", () => {
     {% if recordings_after is not None %}
     <p class="mb-3">{% trans "Showing new recordings only." %} <a href="{% url 'sdr_transmissions' %}">{% trans "Back to all recordings" %}</a></p>
     {% endif %}
-    {% include "transmissions/filters.html" %}
     {% if items %}
     <div class="table-responsive d-none d-xl-block">
         <table class="table table-striped table-bordered table-hover">
