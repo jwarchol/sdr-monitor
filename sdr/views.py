@@ -209,6 +209,7 @@ def transmissions(request):
         **options_lists,
         "items": items,
         "latest_recording": latest_recording,
+        "playback_modes": PLAYBACK_MODES,
         "recordings_after": visible_after,
         "has_advanced_filters": has_advanced_filters,
         "date_preset": date_preset if date_start is not None else "",

@@ -4,6 +4,12 @@
 {% block main_title %}{% trans "Transmissions" %}{% endblock %}
 
 {% block main_scripts %}
+<style>
+.recording-mode {
+    min-width: 44px;
+    min-height: 44px;
+}
+</style>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
     const preset = document.querySelector("#transmissions-date-preset");
@@ -16,6 +22,29 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     preset.addEventListener("change", updateDateFields);
     updateDateFields();
+
+    document.addEventListener("click", event => {
+        const button = event.target.closest("button[data-playback-mode]");
+        if (!button) return;
+
+        const player = button.closest("[data-recording-playback]");
+        const audio = player.querySelector("audio");
+        const download = player.querySelector("a[download]");
+        if (button.getAttribute("aria-pressed") !== "true") {
+            const url = new URL(download.href);
+            url.searchParams.set("mode", button.dataset.playbackMode);
+            audio.src = url;
+            download.href = url;
+            for (const option of player.querySelectorAll("button[data-playback-mode]")) {
+                const selected = option === button;
+                option.setAttribute("aria-pressed", String(selected));
+                option.classList.toggle("active", selected);
+            }
+        }
+        audio.play().catch(() => {
+            // The native player exposes playback errors and can be retried.
+        });
+    });
 
     const notice = document.getElementById("new-recordings");
     const cursor = notice.dataset.cursor;
