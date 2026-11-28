@@ -1,6 +1,7 @@
 from django.utils.timezone import localtime
 from sdr.models import *
 from sdr.signals import *
+from sdr.utils.playback import default_playback_mode
 import common.utils.classifier
 import csv
 import io
@@ -30,7 +31,7 @@ class SoundClassifier:
     def get_sound_label(self, t):
         try:
             sample_rate = t.end_frequency - t.begin_frequency
-            data = sdr.signals.decode_audio(t.data_file.path, None, t.group.modulation, sample_rate, out_rate=16000, duration=datetime.timedelta(seconds=10))
+            data = sdr.signals.decode_audio(t.data_file.path, None, default_playback_mode(t), sample_rate, out_rate=16000, duration=datetime.timedelta(seconds=10))
             data = np.array(data).astype(np.float32)
             (sound_id, sound_label, accuracy) = self.__classifier.predict_class(data)
             self.__logger.info(
@@ -47,4 +48,4 @@ class SoundClassifier:
         sound_label = self.get_sound_label(t)
         name = self.__get_audio_class_name(sound_label)
         t.audio_class = AudioClass.objects.get_or_create(name=name, subname=sound_label)[0]
-        t.save()
+        t.save(update_fields=["audio_class"])

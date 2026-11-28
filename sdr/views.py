@@ -25,6 +25,7 @@ import numpy as np
 import sdr.drawer
 import sdr.utils.group
 from sdr.utils.privacy_tone import detect_privacy_tone
+from sdr.utils.playback import CB_SCAN_MIN, CB_SCAN_MAX, default_playback_mode
 from sdr.utils.cb_channels import nearest_cb_channel
 import sdr.utils.satellites
 import uuid
@@ -219,13 +220,6 @@ def transmissions(request):
 
 
 PLAYBACK_MODES = ("AM", "FM", "USB", "LSB")
-CB_SCAN_MIN = 26_950_000
-CB_SCAN_MAX = 27_430_000
-
-def default_playback_mode(recording):
-    if CB_SCAN_MIN <= recording.middle_frequency() <= CB_SCAN_MAX:
-        return "AM"
-    return recording.group.modulation
 
 
 def default_carrier_offset(recording):

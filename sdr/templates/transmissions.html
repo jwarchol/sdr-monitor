@@ -152,8 +152,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     {% trans "Recorded" as recorded_label %}
                     {% trans "Length" as duration_label %}
                     {% trans "Class" as class_label %}
-                    {% include "transmissions/sort_heading.html" with label=frequency_label field="frequency" %}
                     {% include "transmissions/sort_heading.html" with label=recorded_label field="datetime" %}
+                    {% include "transmissions/sort_heading.html" with label=frequency_label field="frequency" %}
                     {% include "transmissions/sort_heading.html" with label=duration_label field="duration" %}
                     {% include "transmissions/sort_heading.html" with label=class_label field="class_name" %}
                     <th scope="col">{% trans "Playback" %}</th>
@@ -162,14 +162,14 @@ document.addEventListener("DOMContentLoaded", () => {
             <tbody>
             {% for transmission in items %}
                 <tr>
+                    <td class="text-nowrap">
+                        <time datetime="{{ transmission.datetime|date:'c' }}">{{ transmission.datetime|date:"M j, Y · H:i:s" }}</time>
+                    </td>
                     <td>
                         <div class="d-flex flex-wrap align-items-center gap-1">
                             <strong class="text-nowrap">{{ transmission.frequency|frequency_mhz }}</strong>
                             {% include "transmissions/channel.html" %}
                         </div>
-                    </td>
-                    <td class="text-nowrap">
-                        <time datetime="{{ transmission.datetime|date:'c' }}">{{ transmission.datetime|date:"M j, Y · H:i:s" }}</time>
                     </td>
                     <td class="text-nowrap text-muted">{{ transmission.duration }}</td>
                     <td>{% include "transmissions/classification.html" %}</td>
