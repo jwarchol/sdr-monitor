@@ -1,5 +1,5 @@
 {% load i18n %}
-<div id="transmission-filters" class="collapse">
+<div id="transmission-filters" hidden>
     <form action="{% url 'sdr_transmissions' %}" method="get" class="border rounded p-3 mb-2">
         <input type="hidden" id="input_order_by" name="order_by" value="{{ request.GET.order_by }}">
         {% if request.GET.page_size %}<input type="hidden" name="page_size" value="{{ request.GET.page_size }}">{% endif %}

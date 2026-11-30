@@ -48,6 +48,28 @@ body:has(.transmissions-page) .transmissions-spacer {
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+    const filters = document.getElementById("transmission-filters");
+    const filterToggle = document.getElementById("transmissions-filter-toggle");
+    const filterStateKey = "collapse_transmission-filters";
+    const setFiltersOpen = open => {
+        filters.hidden = !open;
+        filterToggle.setAttribute("aria-expanded", String(open));
+    };
+    try {
+        setFiltersOpen(localStorage.getItem(filterStateKey) === "true");
+    } catch {
+        // The disclosure still works when browser storage is disabled.
+    }
+    filterToggle.addEventListener("click", () => {
+        const open = filters.hidden;
+        setFiltersOpen(open);
+        try {
+            localStorage.setItem(filterStateKey, String(open));
+        } catch {
+            // Keep using the current page's state.
+        }
+    });
+
     const preset = document.querySelector("#transmissions-date-preset");
     const customFields = ["input_datetime__gte", "input_datetime__lte", "input_datetime"]
         .map(id => document.getElementById(id));
@@ -125,7 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <h1 class="h4 mb-0">{% trans "Transmissions" %} <small class="text-muted">({{ items.paginator.count }})</small></h1>
         <button class="btn btn-sm btn-outline-secondary transmissions-filter-toggle" type="button"
-            data-bs-toggle="collapse" data-bs-target="#transmission-filters" aria-expanded="false"
+            id="transmissions-filter-toggle" aria-expanded="false"
             aria-controls="transmission-filters">
             <i class="bi bi-funnel" aria-hidden="true"></i> {% trans "Filters" %}
             {% if has_filters %}<span class="badge text-bg-secondary ms-1">{% trans "Active" %}</span>{% endif %}
